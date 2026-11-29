@@ -26,3 +26,4 @@ config_local.py
 *_token.txt
 *_key.txt
 cloudflare_*.txt
+!/og_image.py
