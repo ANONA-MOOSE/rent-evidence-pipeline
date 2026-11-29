@@ -428,6 +428,13 @@ def fetch_and_store_property(con, pid, found_via, search_row=None):
     con.commit()
     return d
 
+class CrawlFailed(Exception):
+    pass
+
+
+LAST_SUCCESS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "last_success.json")
+
+
 def crawl():
     con = db()
     budget = MAX_PROPERTY_FETCHES_PER_RUN
@@ -436,17 +443,22 @@ def crawl():
 
     # 1. Area searches (live + recently let agreed)
     search_rows = {}
+    searches_ok = 0
     for term in SEARCH_TERMS:
         q = urllib.parse.quote(term)
         print(f"[search] {term}")
         _, html = fetch(f"/properties-to-rent/?term={q}&isLive=false")
         if not html:
             continue
+        searches_ok += 1
         for r in parse_search(html):
             if r["beds"] == TARGET_BEDS and not r["shared"] and not r["studio"]:
                 if km(HOME_LAT, HOME_LNG, r["lat"], r["lng"]) is not None and km(HOME_LAT, HOME_LNG, r["lat"], r["lng"]) <= RADIUS_KM:
                     search_rows[r["id"]] = r
     print(f"[search] {len(search_rows)} two-bed listings within {RADIUS_KM}km")
+    if searches_ok < max(1, len(SEARCH_TERMS) // 2):
+        # No connection (or OpenRent refusing): stop rather than carry on with stale data and look "updated".
+        raise CrawlFailed(f"only {searches_ok} of {len(SEARCH_TERMS)} OpenRent searches worked")
 
     # 2. Property pages: new ones, or ones whose status/price changed in search
     landlord_ids = set()
@@ -1025,7 +1037,17 @@ def daily():
     """Scheduled run: crawl, export, and notify about new close comparables."""
     con = db()
     before = {r[0]: r[1] for r in con.execute("SELECT id, status FROM properties")}
-    crawl()
+    try:
+        crawl()
+    except CrawlFailed as e:
+        print(f"\nCRAWL FAILED: {e}. Nothing updated; will retry at the next scheduled time.")
+        notify("Rent comparables: update failed", f"{e}. Will retry later today.")
+        sys.exit(2)
+    n = con.execute("SELECT COUNT(*) FROM properties").fetchone()[0]
+    os.makedirs(os.path.dirname(LAST_SUCCESS), exist_ok=True)
+    with open(LAST_SUCCESS, "w") as fh:
+        json.dump({"at": datetime.now().isoformat(timespec="minutes"), "comparables": n,
+                   "new": n - len(before)}, fh)
     try:
         import area_prices
         con2 = db(); con2.executescript(area_prices.SCHEMA)

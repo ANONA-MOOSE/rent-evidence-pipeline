@@ -130,6 +130,7 @@ def gather():
 
     return {
         "generated": datetime.now().strftime("%d %B %Y"),
+        "lastSuccess": (lambda p: json.load(open(p)) if os.path.exists(p) else None)(oc.LAST_SUCCESS),
         "title": oc.DASHBOARD_TITLE,
         "radius": oc.RADIUS_KM,
         "rentHistory": [{"from": f, "rent": r} for f, r in oc.RENT_HISTORY],
@@ -921,7 +922,11 @@ document.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e
   const b = e.target.closest("button"); if (!b) return; state[seg.dataset.f] = b.dataset.v;
   try { localStorage.setItem("rc-filters", JSON.stringify(state)); } catch (err) {}
   render(); }));
-$("#gen").textContent = "updated " + D.generated;
+(() => { const g = $("#gen"), L = D.lastSuccess;
+  if (!L) { g.textContent = "built " + D.generated; return; }
+  const at = new Date(L.at), hrs = (Date.now() - at) / 36e5;
+  g.textContent = "OpenRent data last updated " + at.toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+  if (hrs > 36) { g.textContent += ` (${Math.round(hrs / 24)} days ago: recent updates have failed)`; g.style.color = "var(--bad)"; g.style.fontWeight = 600; } })();
 renderPublic(); renderCollection(); renderDates(); renderGrid(); renderSens(); renderTribunal(); renderMarket(); renderDefects(); renderGrowth(); renderBoroughs(); renderNotes(); render();
 const redraw = () => { renderTribunal(); renderGrowth(); renderBoroughs(); render(); };
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
