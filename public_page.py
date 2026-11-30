@@ -299,12 +299,11 @@ footer a{color:var(--ink2)}
   box-shadow:0 40px 120px rgba(0,0,0,.6),0 -1px 0 rgba(255,255,255,.06) inset;overflow:hidden}
 .lp-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(244,242,246,.6)}
 .lp-bar i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.lp-bar i:nth-child(2){background:#febc2e}.lp-bar i:nth-child(3){background:#28c840}
-.lp-bar span{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lp-canvas{padding:14px 16px 8px}
 .lp-cat{position:absolute;right:-26px;top:-118px;width:clamp(108px,11vw,170px);transform:rotate(8deg);pointer-events:none;
   filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 18px 28px rgba(0,0,0,.55))}
 @media (max-width:900px){.lp-wrap{grid-template-columns:1fr;min-height:0;gap:0;padding-top:56px}.lp-shot{margin-top:110px}.lp-cat{right:-4px}}
-@media (max-width:520px){.lp-wrap{padding:36px 12px 44px}.lp-h1{font-size:clamp(46px,15vw,64px)}.lp-cat{right:2px;width:100px;top:-80px}.lp-shot{margin-top:90px}.lp-bar span{font-size:11px;text-align:left}.lp-canvas{padding:10px 8px 6px}}
+@media (max-width:520px){.lp-wrap{padding:36px 12px 44px}.lp-h1{font-size:clamp(46px,15vw,64px)}.lp-cat{right:2px;width:100px;top:-80px}.lp-shot{margin-top:90px}.lp-canvas{padding:10px 8px 6px}}
 @media print{.lp{display:none}}
 </style>
 </head>
@@ -319,7 +318,7 @@ footer a{color:var(--ink2)}
     </div>
     <div class="lp-shot">
       <div class="lp-window">
-        <div class="lp-bar"><i></i><i></i><i></i><span>Example tenancy · agreed rents vs this rent</span></div>
+        <div class="lp-bar"><i></i><i></i><i></i></div>
         <div class="lp-canvas"><div class="legend" id="lg-trend"></div><div id="c-trend"></div></div>
       </div>
       <img class="lp-cat" src="logo-512.png" alt="Rent Control JUDO mascot: a black and white cat">
@@ -349,7 +348,7 @@ footer a{color:var(--ink2)}
       <p class="cap" id="from-intro"></p>
       <ol class="flow">
         <li><b>Start with agreed rents</b><span>Some letting sites publicly show the rent a flat was actually let for, not just the asking price. Each one is recorded with its date and details.</span></li>
-        <li><b>Compare like with like</b><span>Rooms, short lets, bills-included lets and duplicates are removed, as are lets in much dearer or cheaper neighbourhoods. Each rent is adjusted to today's money and to the example flat's area.</span></li>
+        <li><b>Compare like with like</b><span>Rooms, short lets, bills-included lets and duplicates are removed, as are lets in much dearer or cheaper neighbourhoods. Each rent is adjusted to today's money and to the example flat's neighbourhood.</span></li>
         <li><b>Check other distances and dates</b><span id="step3"></span></li>
       </ol>
       <details class="more"><summary>See one rent worked through, plus sources and privacy</summary>
@@ -403,7 +402,7 @@ function header() {
   const lede = $("#lede"); lede.replaceChildren();
   if (P.length) {
     const share = document.createElement("b"); share.textContent = Math.round(100 * D.counts.cheaper / P.length) + "%";
-    lede.append(share, ` of the ${P.length} comparable lets were cheaper than this flat over the past 24 months, after adjusting for location and date.`);
+    lede.append(share, ` of the ${P.length} comparable lets from the past 24 months were cheaper than the current rent, after adjusting for date and location.`);
   }
   if (D.repo) $("#repo").href = D.repo; else $("#repo").style.display = "none";
   $("#from-med").textContent = gbp(MKT);
@@ -444,7 +443,7 @@ function dist() {
   const x = v => m.l + (v - lo) / (hi - lo) * (W - m.l - m.r);
   const K = kde(P, lo, hi), ymax = Math.max(...K.map(k => k[1]));
   const base = H - m.b - 26, y = d => base - d / ymax * (base - m.t);
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Distribution of comparable agreed rents with the rent marked"}, box);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Distribution of comparable agreed rents, with the median and current rent marked"}, box);
   const g = el("defs", {}, svg); const lg = el("linearGradient", {id: "kd", x1: 0, x2: 0, y1: 0, y2: 1}, g);
   el("stop", {offset: "0%", "stop-color": css("--mkt"), "stop-opacity": .45}, lg); el("stop", {offset: "100%", "stop-color": css("--mkt"), "stop-opacity": .04}, lg);
   el("path", {d: `M${x(K[0][0])},${base}` + K.map(k => `L${x(k[0])},${y(k[1])}`).join("") + `L${x(K[K.length - 1][0])},${base}Z`, fill: "url(#kd)"}, svg);
@@ -500,7 +499,7 @@ function trend() {
   const vals = T.map(t => t.med).concat(D.history.map(h => h.rent), D.proposed || []);
   const lo = Math.floor((Math.min(...vals) - 120) / 250) * 250, hi = Math.ceil((Math.max(...vals) + 80) / 250) * 250;
   const x = d => m.l + (new Date(d) - t0) / (tE - t0) * (W - m.l - m.r), y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
-  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Typical agreed rents nearby over time against this tenancy's rent"}, box);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Agreed rents nearby over time, against the current rent and the expected new rent"}, box);
   ticks(lo, hi, 4).forEach(t => { el("line", {x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: "gl"}, svg); tx(svg, m.l - 8, y(t) + 4, gbp(t), null, "end"); });
   tx(svg, m.l, H - 6, String(t0.getFullYear()), null, "start");
   for (let yr = t0.getFullYear() + 1; yr <= tE.getFullYear(); yr++) { const d = new Date(yr, 0, 1); tx(svg, x(d), H - 6, String(yr), null, "middle"); }
@@ -519,7 +518,8 @@ function trend() {
   if (wide) {
     tx(svg, x(t1) + 8, y(T[T.length - 1].med) + 4, "Agreed rents nearby", "lbl");
     tx(svg, x(t1) - 4, y(last.rent) - 9, "Current rent", "strong", "end");
-    if (D.proposed) tx(svg, x(tp > now ? tp : t1) + 14, y((D.proposed[0] + D.proposed[1]) / 2) + 4, `Expected ${gbp(D.proposed[0])}–${gbp(D.proposed[1])}`, "lbl"); }
+    if (D.proposed) { const lx = x(tp > now ? tp : t1) + 14, ly = y((D.proposed[0] + D.proposed[1]) / 2);
+      tx(svg, lx, ly - 3, "Expected new rent", "strong"); tx(svg, lx, ly + 14, `${gbp(D.proposed[0])}–${gbp(D.proposed[1])}`, "lbl"); } }
   const cross = el("line", {y1: m.t, y2: H - m.b, stroke: "var(--axis)", opacity: 0}, svg);
   const ov = el("rect", {x: m.l, y: m.t, width: x(t1) - m.l, height: H - m.t - m.b, class: "hit"}, svg);
   ov.addEventListener("pointermove", e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const sx = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
@@ -527,7 +527,7 @@ function trend() {
     const t = T.reduce((b, v) => !b || Math.abs(monthEnd(v.m) - d) < Math.abs(monthEnd(b.m) - d) ? v : b, null);
     const h = [...D.history].reverse().find(h => h.from <= key);
     cross.setAttribute("x1", sx); cross.setAttribute("x2", sx); cross.setAttribute("opacity", 1);
-    show(e, [fmtM(key), `Typical agreed rent nearby ${gbp(t.med)} (12 months to ${fmtM(t.m)})`, ...(h ? [`Current rent ${gbp(h.rent)}`] : [])]); });
+    show(e, [fmtM(key), `Typical agreed rent nearby ${gbp(t.med)} (12 months to ${fmtM(t.m)})`, ...(h ? [`${h === D.history[D.history.length - 1] ? "Current rent" : "Rent then"} ${gbp(h.rent)}`] : [])]); });
   ov.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); hide(); });
 }
 function reveals() {
