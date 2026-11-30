@@ -233,7 +233,7 @@ h2{font-size:clamp(18px,2vw,23px);font-weight:650;line-height:1.25;letter-spacin
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{fill:var(--muted);font:11.5px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 svg .lbl{fill:var(--ink2);font-weight:500}svg .strong{fill:var(--ink);font-weight:650}
-svg .lbl,svg .strong{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+svg .lbl,svg .strong{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}svg .onbar{fill:#fff;stroke:none}
 .gl{stroke:var(--grid);stroke-width:1}.ax{stroke:var(--axis);stroke-width:1}
 .hit{fill:transparent;cursor:default}
 #tip{position:fixed;pointer-events:none;z-index:9;background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:var(--glow);opacity:0;transition:opacity .08s;max-width:240px}
@@ -352,9 +352,9 @@ footer a{color:var(--ink2)}
         <li><b>Compare like with like</b><span>Rooms, short lets, bills-included lets and duplicates are removed, as are lets in much dearer or cheaper neighbourhoods. Each rent is adjusted to today's money and to the example flat's area.</span></li>
         <li><b>Check other distances and dates</b><span id="step3"></span></li>
       </ol>
-      <details class="more"><summary>Sources, adjustments and privacy</summary>
+      <details class="more"><summary>See one rent worked through, plus sources and privacy</summary>
         <h3>One let, followed through</h3><div id="worked"></div>
-        <h3>Privacy</h3><p>The example flat's rent is rounded to the nearest £50 and no addresses are published. Repair records, letters and photos stay on the tenant's computer.</p>
+        <h3>Privacy</h3><p>The example flat's rent is rounded to the nearest £50 and no addresses are published.<span id="gapnote"></span> Repair records, letters and photos stay on the tenant's computer.</p>
         <h3>Sources</h3><p>Agreed rents from OpenRent, collected daily by automated crawlers. Rent index and neighbourhood prices from the ONS (Open Government Licence); the GOV.UK EPC register; © OpenStreetMap contributors.</p>
         <a class="btn" id="repo" href="#" rel="noopener">View the code on GitHub →</a>
       </details>
@@ -396,6 +396,8 @@ function header() {
   $("#lp-badge-text").textContent = "Updated " + D.generated;
   $("#area").textContent = "SE13, south-east London";
   $("#gap").textContent = GAP == null ? "" : gbp(Math.abs(GAP));
+  $("#gapnote").textContent = GAP == null ? "" : ` The ${gbp(Math.abs(GAP))} gap is the difference between the displayed rent of ${gbp(RENT)} ` +
+    `and the adjusted median of ${gbp(MKT)}; the share of cheaper lets also uses ${gbp(RENT)}.`;
   $("#comparison").textContent = GAP == null ? "Local rent comparison" : GAP === 0 ? "in line with the local median"
     : ` a month ${GAP > 0 ? "above" : "below"} the local median`;
   const lede = $("#lede"); lede.replaceChildren();
@@ -473,8 +475,10 @@ function recent() {
     const d = new Date(r.d).toLocaleDateString("en-GB", {day: "numeric", month: "short"});
     tx(svg, m.l - 12, yy + 4, `${d} · ${r.km} km`, "lbl", "end");
     el("rect", {x: Math.min(x0, xe), y: yy - 10, width: Math.max(3, Math.abs(xe - x0)), height: 20, rx: 6, fill: diff < 0 ? "var(--mkt)" : "var(--you)"}, svg);
-    const t = tx(svg, diff < 0 ? x0 + 8 : xe + 8, yy + 4, `${gbp(r.rent)}`, "strong", "start");
-    if (diff >= 0) t.setAttribute("x", xe + 8); });
+    // Each price sits where its bar ends: inside the tip of a cheaper (blue) bar when it fits, otherwise just outside.
+    const t = tx(svg, xe + (diff < 0 ? 10 : 8), yy + 4, gbp(r.rent), "strong", "start");
+    if (diff < 0) { if (t.getComputedTextLength() + 20 <= x0 - xe) t.classList.add("onbar");
+      else { t.setAttribute("x", xe - 8); t.setAttribute("text-anchor", "end"); } } });
   el("line", {x1: x0, x2: x0, y1: m.t - 12, y2: H - m.b, stroke: "var(--ink2)", "stroke-dasharray": "3 3"}, svg);
   tx(svg, x0, m.t - 16, `Current rent ${gbp(RENT)}`, "strong", "middle");
 }
