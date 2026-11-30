@@ -114,6 +114,15 @@ def summary():
         "counts": {"tracked": len(rows), "live": len(live), "lets": len(lets_all), "recent": len(lets),
                    "cheaper": cheaper, "radius": oc.RADIUS_KM},
         "points": points, "trendEq": trend_eq,
+        "example": (lambda c: None if not c else {
+            "m": c["let_agreed_date"][:7], "km": round(c["distance_km"], 1), "rent": round(c["price_pcm"]),
+            "today": c["price_today"], "time_pct": round((c["time_factor"] - 1) * 100, 1),
+            "area_pct": round((c["area_ratio"] - 1) * 100), "loc_pct": round((1 / c["loc_factor"] - 1) * 100, 1),
+            "adjusted": round(c["price_loc"]), "beta": (oc.LOCATION_INFO or {}).get("beta"),
+            "beta_at_min": (oc.LOCATION_INFO or {}).get("beta") == oc.LOCATION_BETA_LIMITS[0],
+            "beta_est": round(((oc.LOCATION_INFO or {}).get("estimate") or {}).get("beta") or 0, 2)})(
+            max((r for r in lets if r.get("loc_factor") and (r["distance_km"] or 99) <= 2), default=None,
+                key=lambda r: abs(r["time_factor"] - 1) + abs(r["loc_factor"] - 1))),
         "recent": [{"d": r["let_agreed_date"][:10], "km": round(r["distance_km"], 1), "rent": round(r["price_pcm"])}
                    for r in sorted((r for r in lets_all if r["let_agreed_date"] and r["price_pcm"] and (r["distance_km"] or 99) <= 2),
                                    key=lambda r: r["let_agreed_date"], reverse=True)[:6]],
@@ -238,6 +247,20 @@ svg .lbl,svg .strong{paint-order:stroke;stroke:var(--surface);stroke-width:4px;s
 .recent .when{color:var(--ink2);font-size:14px}.recent .when small{color:var(--muted);font-size:12.5px;margin-left:8px}
 .recent .amt{font-weight:700;font-size:17px;letter-spacing:-.02em;text-align:right}.recent .amt small{display:block;font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
 .recent .lo{color:var(--mkt)}.recent .hi{color:var(--you)}
+.mk{color:var(--mkt)}
+.flow{list-style:none;counter-reset:f;margin:16px 0 0;padding:0;display:grid;gap:16px}
+.flow li{counter-increment:f;display:grid;grid-template-columns:30px 1fr;gap:2px 12px}
+.flow li::before{content:counter(f);grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:650;color:var(--mkt);background:var(--mkt-wash)}
+.flow b{font-weight:650}.flow span{color:var(--ink2);font-size:14.5px;line-height:1.5}
+.more{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.more summary{cursor:pointer;color:var(--mkt);font-weight:600;font-size:14.5px}
+.more h3{font-size:14px;margin:16px 0 4px}.more p{margin:0;color:var(--ink2);font-size:14px;line-height:1.55}
+.calc{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.5px;font-variant-numeric:tabular-nums}
+.calc td{padding:7px 0;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+.calc td:last-child{text-align:right;padding-left:12px;white-space:nowrap;color:var(--ink)}
+.calc tr.end td{color:var(--ink);font-weight:700;border-bottom:0}
+.more .note-sm{margin-top:8px;font-size:12.5px;color:var(--muted)}.more .btn{margin-top:16px}
+.dist-cap{margin:6px 0 0;text-align:center}
 .how{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:10px 0 0}.how:first-of-type{margin-top:14px}
 #repo{margin-top:18px}
 .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;font-size:13.5px;color:var(--surface);background:var(--ink);padding:10px 14px;border-radius:10px}
@@ -262,7 +285,7 @@ footer a{color:var(--ink2)}
 .lp-grain{position:absolute;inset:0;z-index:-1;opacity:.5;pointer-events:none;
   background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:3px 3px}
 .lp-wrap{max-width:1240px;margin:0 auto;padding:clamp(56px,10vh,120px) 20px clamp(56px,9vh,104px);display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,4.5vw,64px);align-items:center;min-height:min(86svh,760px)}
+  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,4.5vw,64px);align-items:center}
 .lp-badge{display:inline-flex;align-items:center;gap:10px;margin:0;padding:5px 13px 5px 5px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:rgba(244,242,246,.82);font-size:12.5px}
 .lp-new{background:linear-gradient(90deg,#e2652f,#d6408c);color:#fff;font-weight:650;font-size:11.5px;padding:3px 9px;border-radius:999px}
 .lp-h1{margin:22px 0 0;font-weight:800;font-size:clamp(52px,5.4vw,96px);line-height:.92;letter-spacing:-.045em}
@@ -312,22 +335,29 @@ footer a{color:var(--ink2)}
         <h1><span id="gap"></span><span id="comparison"></span></h1>
         <p class="lede" id="lede"></p>
       </div>
-      <div id="c-dist"></div>
+      <div><div id="c-dist"></div><p class="cap dist-cap">Each tick is one comparable let; the curve shows where their adjusted rents cluster.</p></div>
     </section>
 
     <section class="card s7" aria-labelledby="h-recent">
       <h2 id="h-recent">Recent agreed lets nearby</h2>
       <p class="cap" id="recent-sum"></p>
-      <ul class="recent" id="recent"></ul>
+      <div id="recent"></div>
     </section>
 
-    <section class="card s5" aria-labelledby="h-how">
-      <h2 id="h-how">How it works</h2>
-      <p class="how">Some letting sites publicly show the rent a flat was actually let for, not just the asking price. That information is real, but scattered and short-lived, so it is hard to gather by hand.</p>
-      <p class="how">Web crawlers and AI automation collect it every day into a database of agreed rents, with each flat's details: location, size, type of building and condition.</p>
-      <p class="how">Each let is then weighted by how closely it matches the example flat, to show what the local market is really paying.</p>
-      <a class="btn" id="repo" href="#" rel="noopener">View the code on GitHub →</a>
-      <p class="cap">Data from OpenRent, ONS (Open Government Licence), the GOV.UK EPC register and © OpenStreetMap contributors.</p>
+    <section class="card s5" aria-labelledby="h-from">
+      <h2 id="h-from">Where does <span class="mk" id="from-med"></span> come from?</h2>
+      <p class="cap" id="from-intro"></p>
+      <ol class="flow">
+        <li><b>Start with agreed rents</b><span>Some letting sites publicly show the rent a flat was actually let for, not just the asking price. Each one is recorded with its date and details.</span></li>
+        <li><b>Compare like with like</b><span>Rooms, short lets, bills-included lets and duplicates are removed, as are lets in much dearer or cheaper neighbourhoods. Each rent is adjusted to today's money and to the example flat's area.</span></li>
+        <li><b>Check other distances and dates</b><span id="step3"></span></li>
+      </ol>
+      <details class="more"><summary>Sources, adjustments and privacy</summary>
+        <h3>One let, followed through</h3><div id="worked"></div>
+        <h3>Privacy</h3><p>The example flat's rent is rounded to the nearest £50 and no addresses are published. Repair records, letters and photos stay on the tenant's computer.</p>
+        <h3>Sources</h3><p>Agreed rents from OpenRent, collected daily by automated crawlers. Rent index and neighbourhood prices from the ONS (Open Government Licence); the GOV.UK EPC register; © OpenStreetMap contributors.</p>
+        <a class="btn" id="repo" href="#" rel="noopener">View the code on GitHub →</a>
+      </details>
     </section>
   </div>
 
@@ -371,13 +401,31 @@ function header() {
   const lede = $("#lede"); lede.replaceChildren();
   if (P.length) {
     const share = document.createElement("b"); share.textContent = Math.round(100 * D.counts.cheaper / P.length) + "%";
-    lede.append(share, ` of ${P.length} comparable agreed lets were cheaper (last 24 months, adjusted for location and date).`);
+    lede.append(share, ` of the ${P.length} comparable lets were cheaper than this flat over the past 24 months, after adjusting for location and date.`);
   }
-  const C = D.sens.cells.filter(c => Number.isFinite(c.gap)), above = C.filter(c => c.gap > 0).length;
-  if (C.length) lede.append(above === C.length ? " That holds within 1–4 km, over 12–36 months."
-                                               : ` It holds in ${above} of ${C.length} combinations of distance and period.`);
-  if (D.proposed) lede.append(` Expected new rent: ${D.proposed.map(gbp).join("–")}.`);
   if (D.repo) $("#repo").href = D.repo; else $("#repo").style.display = "none";
+  $("#from-med").textContent = gbp(MKT);
+  $("#from-intro").textContent = `We adjusted ${P.length} comparable rents for date and location, then ranked them from lowest to highest. ${gbp(MKT)} was the middle value.`;
+  const C = D.sens.cells.filter(c => Number.isFinite(c.gap)), above = C.filter(c => c.gap > 0).length;
+  $("#step3").textContent = !C.length ? "" : above === C.length
+    ? `The median was below ${gbp(RENT)} at every distance and time window we tested: within 1, 2, 3 and 4 km, over 12, 24 and 36 months.`
+    : `The median is below the ${gbp(RENT)} current rent in ${above} of ${C.length} combinations of distance and period.`;
+  const E = D.example, w = $("#worked"); w.replaceChildren();
+  if (E) {
+    const sign = v => (v >= 0 ? "+" : "−") + Math.abs(v) + "%";
+    const intro = document.createElement("p"); intro.textContent = `An example chosen because it shows both adjustments clearly: a two-bed let ${E.km} km away in ${fmtM(E.m)}.`;
+    const t = document.createElement("table"); t.className = "calc";
+    [["Agreed rent", E.rent],
+     [`Updated with the Lewisham two-bed rent index (${sign(E.time_pct)})`, E.today],
+     [`Adjusted for the difference between neighbourhoods (${sign(E.loc_pct)})`, E.adjusted]].forEach(([label, v], i, arr) => {
+      const r = t.insertRow(); r.insertCell().textContent = label; const c = r.insertCell(); c.textContent = gbp(v); if (i === arr.length - 1) r.className = "end"; });
+    const after = document.createElement("p"); after.textContent = `${gbp(E.adjusted)} is the figure used in the median.`;
+    const note = document.createElement("p"); note.className = "note-sm";
+    note.textContent = `Flats in its neighbourhood sell for ${Math.abs(E.area_pct)}% ${E.area_pct >= 0 ? "more" : "less"} than around the example flat. ` +
+      `Rents vary less than prices, so the adjustment uses a location sensitivity of ${(E.beta || 0).toFixed(2)}` +
+      (E.beta_at_min ? `, the model's minimum (the estimate from current lets, ${E.beta_est.toFixed(2)}, is just below it).` : ", estimated from current lets.");
+    w.append(intro, t, after, note);
+  } else { w.previousElementSibling?.remove(); w.remove(); }
 }
 function kde(vals, lo, hi, n = 120) {
   const sd = Math.sqrt(vals.reduce((s, v) => s + (v - median(vals)) ** 2, 0) / vals.length);
@@ -413,26 +461,35 @@ function dist() {
 }
 
 function recent() {
-  const R = D.recent || [], list = $("#recent"); list.replaceChildren(); if (!R.length) return;
+  const R = D.recent || [], box = $("#recent"); box.innerHTML = ""; if (!R.length) return;
   const cheaper = R.filter(r => r.rent < RENT).length;
-  $("#recent-sum").textContent = `${cheaper} of the ${R.length} most recent two-bed lets within 2 km were agreed below the current rent.`;
-  R.forEach(r => { const li = document.createElement("li");
-    const when = document.createElement("span"); when.className = "when"; when.textContent = new Date(r.d).toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"});
-    const km = document.createElement("small"); km.textContent = `${r.km} km`; when.appendChild(km);
-    const amt = document.createElement("span"); amt.className = "amt " + (r.rent < RENT ? "lo" : "hi"); amt.textContent = gbp(r.rent);
-    const d = document.createElement("small"); const diff = r.rent - RENT;
-    d.textContent = diff === 0 ? "same" : `${gbp(Math.abs(diff))} ${diff < 0 ? "below" : "above"}`; amt.appendChild(d);
-    li.append(when, amt); list.appendChild(li); });
+  $("#recent-sum").textContent = `${cheaper} of the ${R.length} latest two-bed lets within 2 km were agreed below the current rent.`;
+  const W = Math.max(300, box.clientWidth), narrow = W < 460, rowH = 40, m = {l: narrow ? 92 : 120, r: narrow ? 70 : 96, t: 30, b: 8};
+  const H = m.t + m.b + R.length * rowH, span = Math.max(100, ...R.map(r => Math.abs(r.rent - RENT))) * 1.05;
+  const x0 = m.l + (W - m.l - m.r) * (Math.max(0, ...R.map(r => RENT - r.rent)) / (Math.max(0, ...R.map(r => RENT - r.rent)) + Math.max(0, ...R.map(r => r.rent - RENT)) || 1));
+  const sc = (W - m.l - m.r) / ((Math.max(0, ...R.map(r => RENT - r.rent)) + Math.max(0, ...R.map(r => r.rent - RENT))) || span);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Latest agreed lets compared with the current rent"}, box);
+  R.forEach((r, i) => { const yy = m.t + i * rowH + rowH / 2, diff = r.rent - RENT, xe = x0 + diff * sc;
+    const d = new Date(r.d).toLocaleDateString("en-GB", {day: "numeric", month: "short"});
+    tx(svg, m.l - 12, yy + 4, `${d} · ${r.km} km`, "lbl", "end");
+    el("rect", {x: Math.min(x0, xe), y: yy - 10, width: Math.max(3, Math.abs(xe - x0)), height: 20, rx: 6, fill: diff < 0 ? "var(--mkt)" : "var(--you)"}, svg);
+    const t = tx(svg, diff < 0 ? x0 + 8 : xe + 8, yy + 4, `${gbp(r.rent)}`, "strong", "start");
+    if (diff >= 0) t.setAttribute("x", xe + 8); });
+  el("line", {x1: x0, x2: x0, y1: m.t - 12, y2: H - m.b, stroke: "var(--ink2)", "stroke-dasharray": "3 3"}, svg);
+  tx(svg, x0, m.t - 16, `Current rent ${gbp(RENT)}`, "strong", "middle");
 }
 function trend() {
   const box = $("#c-trend"); box.innerHTML = "";
-  legend("#lg-trend", [["Agreed rents nearby", css("--mkt")], ["Current rent", css("--you")], ...(D.proposed ? [["Expected new rent", css("--prop"), "d"]] : [])]);
+  // Wide screens: label each line at its end. Narrow screens: a small legend instead.
+  const wide = box.clientWidth >= 560;
+  if (wide) $("#lg-trend").innerHTML = "";
+  else legend("#lg-trend", [["Agreed rents nearby", css("--mkt")], ["Current rent", css("--you")], ...(D.proposed ? [["Expected new rent", css("--prop"), "d"]] : [])]);
   // One time span for every line: from the start of this tenancy to today.
   const start = D.history.length ? D.history[0].from : D.trendEq[0]?.m;
   const T = D.trendEq.filter(t => t.m >= start); if (!T.length) return;
   const now = new Date(), monthEnd = s => { const [y, mo] = s.split("-").map(Number); const d = new Date(y, mo, 0); return d > now ? now : d; };
   const t0 = monthEnd(start), t1 = now;
-  const W = Math.max(300, box.clientWidth), H = W < 520 ? 260 : 330, m = {l: 52, r: 14, t: 14, b: 28};
+  const W = Math.max(300, box.clientWidth), H = W < 520 ? 260 : 330, m = {l: 52, r: wide ? 168 : 14, t: 14, b: 28};
   const vals = T.map(t => t.med).concat(D.history.map(h => h.rent), D.proposed || []);
   const lo = Math.floor((Math.min(...vals) - 120) / 250) * 250, hi = Math.ceil((Math.max(...vals) + 80) / 250) * 250;
   const x = d => m.l + (new Date(d) - t0) / (t1 - t0) * (W - m.l - m.r), y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
@@ -449,6 +506,12 @@ function trend() {
     el("circle", {cx, cy, r: 6, fill: "none", stroke: "var(--prop)", "stroke-width": 2, class: "beacon"}, svg);
     el("circle", {cx, cy, r: 6, fill: "none", stroke: "var(--prop)", "stroke-width": 2, class: "beacon b2"}, svg);
     el("circle", {cx, cy, r: 6, fill: "var(--prop)", stroke: "var(--surface)", "stroke-width": 2}, svg); }
+  if (wide) {
+    const ends = [[y(T[T.length - 1].med), "Agreed rents nearby", "lbl"], [y(D.history[D.history.length - 1].rent), "Current rent", "strong"]];
+    if (D.proposed) ends.push([y((D.proposed[0] + D.proposed[1]) / 2), `Expected ${gbp(D.proposed[0])}–${gbp(D.proposed[1])}`, "lbl"]);
+    ends.sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < ends.length; i++) ends[i][0] = Math.max(ends[i][0], ends[i - 1][0] + 16);      // keep labels apart
+    ends.forEach(([ly, t, cls]) => tx(svg, x(t1) + 14, ly + 4, t, cls)); }
   const cross = el("line", {y1: m.t, y2: H - m.b, stroke: "var(--axis)", opacity: 0}, svg);
   const ov = el("rect", {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, class: "hit"}, svg);
   ov.addEventListener("pointermove", e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const sx = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
