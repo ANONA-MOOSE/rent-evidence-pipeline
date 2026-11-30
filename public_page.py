@@ -284,7 +284,7 @@ footer a{color:var(--ink2)}
              radial-gradient(34% 36% at 74% 50%,rgba(120,64,200,.22),transparent 70%)}
 .lp-grain{position:absolute;inset:0;z-index:-1;opacity:.5;pointer-events:none;
   background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:3px 3px}
-.lp-wrap{max-width:1240px;margin:0 auto;padding:clamp(56px,10vh,120px) 20px clamp(56px,9vh,104px);display:grid;
+.lp-wrap{max-width:1240px;margin:0 auto;padding:clamp(140px,17vh,180px) 20px clamp(56px,9vh,104px);display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,4.5vw,64px);align-items:center}
 .lp-badge{display:inline-flex;align-items:center;gap:10px;margin:0;padding:5px 13px 5px 5px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:rgba(244,242,246,.82);font-size:12.5px}
 .lp-new{background:linear-gradient(90deg,#e2652f,#d6408c);color:#fff;font-weight:650;font-size:11.5px;padding:3px 9px;border-radius:999px}
@@ -303,7 +303,7 @@ footer a{color:var(--ink2)}
 .lp-canvas{padding:14px 16px 8px}
 .lp-cat{position:absolute;right:-26px;top:-118px;width:clamp(108px,11vw,170px);transform:rotate(8deg);pointer-events:none;
   filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 18px 28px rgba(0,0,0,.55))}
-@media (max-width:900px){.lp-wrap{grid-template-columns:1fr;min-height:0;gap:0}.lp-shot{margin-top:110px}.lp-cat{right:-4px}}
+@media (max-width:900px){.lp-wrap{grid-template-columns:1fr;min-height:0;gap:0;padding-top:56px}.lp-shot{margin-top:110px}.lp-cat{right:-4px}}
 @media (max-width:520px){.lp-wrap{padding:36px 12px 44px}.lp-h1{font-size:clamp(46px,15vw,64px)}.lp-cat{right:2px;width:100px;top:-80px}.lp-shot{margin-top:90px}.lp-bar span{font-size:11px;text-align:left}.lp-canvas{padding:10px 8px 6px}}
 @media print{.lp{display:none}}
 </style>
@@ -489,33 +489,35 @@ function trend() {
   const T = D.trendEq.filter(t => t.m >= start); if (!T.length) return;
   const now = new Date(), monthEnd = s => { const [y, mo] = s.split("-").map(Number); const d = new Date(y, mo, 0); return d > now ? now : d; };
   const t0 = monthEnd(start), t1 = now;
-  const W = Math.max(300, box.clientWidth), H = W < 520 ? 260 : 330, m = {l: 52, r: wide ? 168 : 14, t: 14, b: 28};
+  // The increase would start a year after the last one (same day of the month); the chart runs on to just past it.
+  const last = D.history[D.history.length - 1], [ly, lm] = last.from.split("-").map(Number);
+  const tp = D.proposed ? new Date(ly + 1, lm - 1, 24) : null, tE = tp && tp > now ? new Date(+tp + 30 * 864e5) : now;
+  const W = Math.max(300, box.clientWidth), H = W < 520 ? 260 : 330, m = {l: 52, r: wide ? 150 : 16, t: 14, b: 28};
   const vals = T.map(t => t.med).concat(D.history.map(h => h.rent), D.proposed || []);
   const lo = Math.floor((Math.min(...vals) - 120) / 250) * 250, hi = Math.ceil((Math.max(...vals) + 80) / 250) * 250;
-  const x = d => m.l + (new Date(d) - t0) / (t1 - t0) * (W - m.l - m.r), y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+  const x = d => m.l + (new Date(d) - t0) / (tE - t0) * (W - m.l - m.r), y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
   const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Typical agreed rents nearby over time against this tenancy's rent"}, box);
   ticks(lo, hi, 4).forEach(t => { el("line", {x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: "gl"}, svg); tx(svg, m.l - 8, y(t) + 4, gbp(t), null, "end"); });
   tx(svg, m.l, H - 6, String(t0.getFullYear()), null, "start");
-  for (let yr = t0.getFullYear() + 1; yr <= t1.getFullYear(); yr++) { const d = new Date(yr, 0, 1); tx(svg, x(d), H - 6, String(yr), null, "middle"); }
+  for (let yr = t0.getFullYear() + 1; yr <= tE.getFullYear(); yr++) { const d = new Date(yr, 0, 1); tx(svg, x(d), H - 6, String(yr), null, "middle"); }
   const xm = s => x(monthEnd(s));
   el("path", {d: T.map((t, i) => (i ? "L" : "M") + xm(t.m) + "," + y(t.med)).join(""), fill: "none", stroke: "var(--mkt)", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round"}, svg);
   let p = ""; D.history.forEach((h, i) => { const nx = i + 1 < D.history.length ? D.history[i + 1].from + "-01" : t1; const xs = Math.max(m.l, x(h.from + "-01"));
     p += (i ? "L" : "M") + xs + "," + y(h.rent) + "L" + x(nx) + "," + y(h.rent); });
   el("path", {d: p, fill: "none", stroke: "var(--you)", "stroke-width": 3, "stroke-linejoin": "round"}, svg);
-  if (D.proposed) { const cx = x(t1) - 8, cy = y((D.proposed[0] + D.proposed[1]) / 2);
+  if (D.proposed) { const cx = x(tp > now ? tp : t1), cy = y((D.proposed[0] + D.proposed[1]) / 2);
+    el("path", {d: `M${x(t1)},${y(last.rent)}H${cx}V${cy + 8}`, fill: "none", stroke: "var(--prop)", "stroke-width": 2, "stroke-dasharray": "4 4", "stroke-opacity": .8}, svg);
     el("circle", {cx, cy, r: 6, fill: "none", stroke: "var(--prop)", "stroke-width": 2, class: "beacon"}, svg);
     el("circle", {cx, cy, r: 6, fill: "none", stroke: "var(--prop)", "stroke-width": 2, class: "beacon b2"}, svg);
     el("circle", {cx, cy, r: 6, fill: "var(--prop)", stroke: "var(--surface)", "stroke-width": 2}, svg); }
   if (wide) {
-    const ends = [[y(T[T.length - 1].med), "Agreed rents nearby", "lbl"], [y(D.history[D.history.length - 1].rent), "Current rent", "strong"]];
-    if (D.proposed) ends.push([y((D.proposed[0] + D.proposed[1]) / 2), `Expected ${gbp(D.proposed[0])}–${gbp(D.proposed[1])}`, "lbl"]);
-    ends.sort((a, b) => a[0] - b[0]);
-    for (let i = 1; i < ends.length; i++) ends[i][0] = Math.max(ends[i][0], ends[i - 1][0] + 16);      // keep labels apart
-    ends.forEach(([ly, t, cls]) => tx(svg, x(t1) + 14, ly + 4, t, cls)); }
+    tx(svg, x(t1) + 8, y(T[T.length - 1].med) + 4, "Agreed rents nearby", "lbl");
+    tx(svg, x(t1) - 4, y(last.rent) - 9, "Current rent", "strong", "end");
+    if (D.proposed) tx(svg, x(tp > now ? tp : t1) + 14, y((D.proposed[0] + D.proposed[1]) / 2) + 4, `Expected ${gbp(D.proposed[0])}–${gbp(D.proposed[1])}`, "lbl"); }
   const cross = el("line", {y1: m.t, y2: H - m.b, stroke: "var(--axis)", opacity: 0}, svg);
-  const ov = el("rect", {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, class: "hit"}, svg);
+  const ov = el("rect", {x: m.l, y: m.t, width: x(t1) - m.l, height: H - m.t - m.b, class: "hit"}, svg);
   ov.addEventListener("pointermove", e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const sx = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
-    const d = new Date(+t0 + (sx - m.l) / (W - m.l - m.r) * (t1 - t0)), key = d.toISOString().slice(0, 7);
+    const d = new Date(+t0 + (sx - m.l) / (W - m.l - m.r) * (tE - t0)), key = d.toISOString().slice(0, 7);
     const t = T.reduce((b, v) => !b || Math.abs(monthEnd(v.m) - d) < Math.abs(monthEnd(b.m) - d) ? v : b, null);
     const h = [...D.history].reverse().find(h => h.from <= key);
     cross.setAttribute("x1", sx); cross.setAttribute("x2", sx); cross.setAttribute("opacity", 1);
