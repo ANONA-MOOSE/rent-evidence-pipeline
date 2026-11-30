@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Pipeline: collect, official data, clean, adjust, test, publish">
   <rect x="0" y="0" width="960" height="420" rx="16" fill="#fcfcfb"/>
   <text x="32" y="44" font-size="20" font-weight="700" fill="#0b0b0b">How the daily pipeline works</text>
-  <text x="32" y="68" font-size="13" fill="#52514e">Runs every morning on a home computer (launchd). The private dashboard stays local; a privacy-checked copy is published.</text>
+  <text x="32" y="68" font-size="13" fill="#52514e">Runs daily on a home computer (launchd), retrying later if a run fails. The private dashboard stays local; a privacy-checked copy is published.</text>
 
   <!-- row 1 -->
   <g font-size="13">

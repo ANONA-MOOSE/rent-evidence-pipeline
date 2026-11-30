@@ -506,7 +506,9 @@ function trend() {
     p += (i ? "L" : "M") + xs + "," + y(h.rent) + "L" + x(nx) + "," + y(h.rent); });
   el("path", {d: p, fill: "none", stroke: "var(--you)", "stroke-width": 3, "stroke-linejoin": "round"}, svg);
   if (D.proposed) { const cx = x(tp > now ? tp : t1), cy = y((D.proposed[0] + D.proposed[1]) / 2);
-    el("path", {d: `M${x(t1)},${y(last.rent)}H${cx}V${cy + 8}`, fill: "none", stroke: "var(--prop)", "stroke-width": 2, "stroke-dasharray": "4 4", "stroke-opacity": .8}, svg);
+    // The rent line carries on dashed (the future) and steps up into the beacon, like the past rises.
+    el("path", {d: `M${x(t1)},${y(last.rent)}H${cx}V${cy + 9}`, fill: "none", stroke: "var(--you)",
+      "stroke-width": 2, "stroke-dasharray": "5 4", "stroke-opacity": .7}, svg);
     el("circle", {cx, cy, r: 6, fill: "none", stroke: "var(--prop)", "stroke-width": 2, class: "beacon"}, svg);
     el("circle", {cx, cy, r: 6, fill: "none", stroke: "var(--prop)", "stroke-width": 2, class: "beacon b2"}, svg);
     el("circle", {cx, cy, r: 6, fill: "var(--prop)", stroke: "var(--surface)", "stroke-width": 2}, svg); }
