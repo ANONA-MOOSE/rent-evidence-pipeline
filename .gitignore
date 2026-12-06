@@ -27,3 +27,4 @@ config_local.py
 *_key.txt
 cloudflare_*.txt
 !/og_image.py
+!/backup.py

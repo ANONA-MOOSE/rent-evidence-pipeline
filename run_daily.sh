@@ -22,5 +22,7 @@ for i in {1..45}; do
 done
 ./.venv/bin/python -u tribunal_decisions.py || echo "(tribunal refresh failed, continuing)"
 ./.venv/bin/python -u openrent_comps.py daily || { echo "(daily update failed; outputs not rebuilt)"; exit 2; }
-# Public showcase: rebuild the anonymised page, privacy-check it, upload to Cloudflare Pages if configured.
-./.venv/bin/python -u public_site.py --deploy || echo "(public site step failed, continuing)"
+# Off-machine copy of the database, saved listing pages and evidence (iCloud Drive); notifies if it fails.
+./.venv/bin/python -u backup.py || echo "(backup failed; see above)"
+# The public showcase page is no longer updated daily (2026-12-06); publish it by hand when wanted:
+#   .venv/bin/python public_site.py --deploy

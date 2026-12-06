@@ -84,9 +84,12 @@ cp config_example.py config_local.py      # then edit: your postcode, rent histo
 .venv/bin/python openrent_comps.py export # spreadsheet + openrent_data/dashboard.html
 ```
 
-Daily: `run_daily.sh` runs everything (tribunal decisions, crawl, checks, export, public page). On a Mac, schedule
+Daily: `run_daily.sh` runs tribunal decisions, the crawl, checks and the export. On a Mac, schedule
 it with a LaunchAgent (`StartCalendarInterval` at, say, 07:15, 12:15 and 18:15: later runs do nothing once the day's
-update has succeeded), or use cron elsewhere. `og_image.py` redraws the link-preview image when you want it refreshed.
+update has succeeded), or use cron elsewhere. `og_image.py` redraws the link-preview image when you want it refreshed. Publish the public page by hand with `public_site.py --deploy`.
+
+`backup.py` (run by `run_daily.sh`) copies the database, saved listing pages and evidence to iCloud Drive (or `BACKUP_DIR`),
+because let-agreed listings vanish from OpenRent and can't be collected again later.
 
 Optional keys (plain files next to the code, all git-ignored): `anthropic_key.txt` for AI review,
 `epc_token.txt` for EPC floor areas, `cloudflare_token.txt` + `cloudflare_account.txt` (+ optional

@@ -131,8 +131,8 @@ def gather():
     return {
         "generated": datetime.now().strftime("%d %B %Y"),
         "lastSuccess": (lambda p: json.load(open(p)) if os.path.exists(p) else None)(oc.LAST_SUCCESS),
-        "lastDeploy": (lambda p: json.load(open(p)) if os.path.exists(p) else None)(
-            os.path.join(os.path.dirname(oc.LAST_SUCCESS), "last_deploy.json")),
+        "lastBackup": (lambda p: json.load(open(p)) if os.path.exists(p) else None)(
+            os.path.join(os.path.dirname(oc.LAST_SUCCESS), "last_backup.json")),
         "title": oc.DASHBOARD_TITLE,
         "radius": oc.RADIUS_KM,
         "rentHistory": [{"from": f, "rent": r} for f, r in oc.RENT_HISTORY],
@@ -929,9 +929,9 @@ document.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e
   const at = new Date(L.at), hrs = (Date.now() - at) / 36e5;
   g.textContent = "OpenRent data last updated " + at.toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   if (hrs > 36) { g.textContent += ` (${Math.round(hrs / 24)} days ago: recent updates have failed)`; g.style.color = "var(--bad)"; g.style.fontWeight = 600; }
-  const P = D.lastDeploy, ph = P ? (Date.now() - new Date(P.at)) / 36e5 : 0;
-  if (ph > 36) { const w = document.createElement("span"); w.style.cssText = "color:var(--bad);font-weight:600";
-    w.textContent = ` · Public page not uploaded since ${new Date(P.at).toLocaleDateString("en-GB", {day: "numeric", month: "short"})}: run npx wrangler login`;
+  const B = D.lastBackup, bh = B ? (Date.now() - new Date(B.at)) / 36e5 : Infinity;
+  if (bh > 36) { const w = document.createElement("span"); w.style.cssText = "color:var(--bad);font-weight:600";
+    w.textContent = B ? ` · Last backup ${new Date(B.at).toLocaleDateString("en-GB", {day: "numeric", month: "short"})}: backups are failing (see logs/daily.log)` : " · No backup yet";
     g.after(w); } })();
 renderPublic(); renderCollection(); renderDates(); renderGrid(); renderSens(); renderTribunal(); renderMarket(); renderDefects(); renderGrowth(); renderBoroughs(); renderNotes(); render();
 const redraw = () => { renderTribunal(); renderGrowth(); renderBoroughs(); render(); };
