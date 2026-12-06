@@ -20,6 +20,7 @@ import json
 import os
 import re
 import subprocess
+from datetime import datetime
 import sys
 
 import openrent_comps as oc
@@ -125,6 +126,9 @@ def build():
     return path, []
 
 
+LAST_DEPLOY = os.path.join(HERE, "logs", "last_deploy.json")
+
+
 def _npx():
     for p in sorted(glob.glob(os.path.expanduser("~/.nvm/versions/node/*/bin/npx")), reverse=True) + ["/opt/homebrew/bin/npx", "/usr/local/bin/npx"]:
         if os.path.exists(p):
@@ -158,6 +162,9 @@ def deploy():
                         "--commit-dirty=true"], cwd=HERE, env=env, capture_output=True, text=True, timeout=300)
     out = (r.stdout + r.stderr).strip()
     print(out[-600:])
+    if r.returncode == 0:                      # the private dashboard warns when this gets old
+        with open(LAST_DEPLOY, "w") as fh:
+            json.dump({"at": datetime.now().strftime("%Y-%m-%dT%H:%M")}, fh)
     return r.returncode == 0
 
 

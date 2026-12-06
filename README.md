@@ -39,7 +39,7 @@ Every figure is drawn from the database on each rebuild, and each appears once. 
 behind it. The page follows the viewer's light or dark setting and works on a phone.
 
 <p align="center">
-  <img src="docs/screenshots/evidence-light.jpg" width="560" alt="Light mode: £207 a month above the local median, the distribution of 109 comparable lets, recent agreed lets nearby, and where the £1,943 median comes from">
+  <img src="docs/screenshots/evidence-light.jpg" width="560" alt="Light mode: the gap above the local median, the distribution of comparable lets, recent agreed lets nearby, and where the median comes from">
   &nbsp;
   <img src="docs/screenshots/mobile-dark.jpg" width="240" alt="Phone view: the hero with the cat and the chart, the rent line stepping up to the expected new rent">
 </p>

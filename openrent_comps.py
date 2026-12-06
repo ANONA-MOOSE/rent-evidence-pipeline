@@ -711,6 +711,10 @@ def load_rows(con):
                 r["exclude_reason"] = f"different price area ({r['area_name']}: flats ×{r['area_ratio']:.2f} the local level)"
         else:
             r["loc_factor"], r["price_loc"] = None, r["price_today"]
+            # Not placed in a neighbourhood yet (e.g. the postcode lookup failed): leave it out rather than
+            # count it unadjusted; it comes back in automatically once placed.
+            if ref_price and not r["exclude_reason"]:
+                r["exclude_reason"] = "neighbourhood not placed yet (no location adjustment possible)"
 
     # Statistical outliers: after time and location adjustment, lets far outside the rest (Tukey fences on
     # the log scale) are excluded and labelled, so one odd let can't move the result either way.
