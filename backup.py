@@ -13,6 +13,9 @@ Layout in the backup folder:
   db/openrent-YYYY-MM-DD.db.gz   one a day; the last 14 days are kept, plus the first copy of every month for good
   files/...                      evidence/, notes/, case/, tribunal_data/, openrent_data/snapshots/, config_local.py
 Files are only ever added or updated in files/, never deleted, even if they are deleted here.
+
+Let the schedule run it. macOS lets the scheduled (launchd) run replace only backup files that it created itself
+and never list an iCloud folder; a copy made by running this by hand can't be updated later and the backup fails.
 """
 import gzip
 import json
@@ -31,6 +34,9 @@ DEST = getattr(oc, "BACKUP_DIR", None) or os.path.expanduser(
 FOLDERS = ["evidence", "notes", "case", "tribunal_data", os.path.join("openrent_data", "snapshots")]
 FILES = ["config_local.py"]
 KEEP_DAYS = 14
+FIRST_BACKUP = date(2026, 12, 6)
+# The scheduled (launchd) run may save files into iCloud Drive but macOS refuses it a folder listing there,
+# so copies are found by their dated names, never by listing the backup folder.
 LAST_BACKUP = os.path.join(HERE, "logs", "last_backup.json")
 
 
@@ -44,10 +50,20 @@ def _rows(path):
     return ok, n
 
 
+def _db_copy(d):
+    return os.path.join(DEST, "db", f"openrent-{d.isoformat()}.db.gz")
+
+
+def _db_copies():
+    """Dates (oldest first) that have a database copy in the backup."""
+    days = (date.today() - FIRST_BACKUP).days
+    return [d for d in (FIRST_BACKUP + timedelta(n) for n in range(days + 1)) if os.path.exists(_db_copy(d))]
+
+
 def backup_db():
     """Consistent copy (SQLite backup API, safe while the database is in use), checked, then gzipped."""
     os.makedirs(os.path.join(DEST, "db"), exist_ok=True)
-    out = os.path.join(DEST, "db", f"openrent-{date.today().isoformat()}.db.gz")
+    out = _db_copy(date.today())
     with tempfile.TemporaryDirectory() as tmp:
         copy = os.path.join(tmp, "openrent.db")
         src, dst = sqlite3.connect(oc.DB_PATH), sqlite3.connect(copy)
@@ -65,17 +81,28 @@ def backup_db():
 
 def prune_db():
     """Keep the last KEEP_DAYS daily copies and the earliest copy of each month."""
-    folder = os.path.join(DEST, "db")
-    dated = sorted(f for f in os.listdir(folder) if f.startswith("openrent-") and f.endswith(".db.gz"))
+    dated = _db_copies()
     first_of_month = {}
-    for f in dated:
-        first_of_month.setdefault(f[9:16], f)
-    cutoff = (date.today() - timedelta(days=KEEP_DAYS)).isoformat()
+    for d in dated:
+        first_of_month.setdefault((d.year, d.month), d)
+    cutoff = date.today() - timedelta(days=KEEP_DAYS)
     removed = 0
-    for f in dated:
-        if f[9:19] < cutoff and f not in first_of_month.values():
-            os.remove(os.path.join(folder, f)); removed += 1
+    for d in dated:
+        if d < cutoff and d not in first_of_month.values():
+            os.remove(_db_copy(d)); removed += 1
     return removed
+
+
+def _copy(s, d):
+    """Write under a temporary name, then swap in: the scheduled run may not overwrite an iCloud file in place."""
+    os.makedirs(os.path.dirname(d), exist_ok=True)
+    try:
+        shutil.copy2(s, d + ".part")
+        os.replace(d + ".part", d)
+    except OSError:
+        if os.path.exists(d + ".part"):
+            os.remove(d + ".part")
+        raise
 
 
 def mirror():
@@ -92,28 +119,24 @@ def mirror():
                 st = os.stat(s)
                 if os.path.exists(d) and os.path.getsize(d) == st.st_size and int(os.path.getmtime(d)) == int(st.st_mtime):
                     continue
-                os.makedirs(os.path.dirname(d), exist_ok=True)
-                shutil.copy2(s, d); copied += 1
+                _copy(s, d); copied += 1
     for rel in FILES:
         s = os.path.join(HERE, rel)
         if os.path.exists(s):
-            d = os.path.join(DEST, "files", rel)
-            os.makedirs(os.path.dirname(d), exist_ok=True)
-            shutil.copy2(s, d); copied += 1
+            _copy(s, os.path.join(DEST, "files", rel)); copied += 1
     return copied
 
 
 def verify():
     """Unpack the newest database copy and check it opens, passes integrity_check and has the live row count."""
-    folder = os.path.join(DEST, "db")
-    newest = sorted(f for f in os.listdir(folder) if f.endswith(".db.gz"))[-1]
+    newest = _db_copy(_db_copies()[-1])
     with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, "check.db")
-        with gzip.open(os.path.join(folder, newest), "rb") as fi, open(p, "wb") as fo:
+        with gzip.open(newest, "rb") as fi, open(p, "wb") as fo:
             shutil.copyfileobj(fi, fo)
         ok, n = _rows(p)
     live = _rows(oc.DB_PATH)[1]
-    print(f"{newest}: integrity {ok}, {n} comparables (live database: {live})")
+    print(f"{os.path.basename(newest)}: integrity {ok}, {n} comparables (live database: {live})")
     return ok == "ok" and n == live
 
 
