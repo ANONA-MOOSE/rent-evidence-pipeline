@@ -24,5 +24,7 @@ done
 ./.venv/bin/python -u openrent_comps.py daily || { echo "(daily update failed; outputs not rebuilt)"; exit 2; }
 # Off-machine copy of the database, saved listing pages and evidence (iCloud Drive); notifies if it fails.
 ./.venv/bin/python -u backup.py || echo "(backup failed; see above)"
+# Rebuild the dashboard so it shows this backup (it was built before the backup ran).
+./.venv/bin/python -u dashboard.py >/dev/null || echo "(dashboard not rebuilt after backup)"
 # The public showcase page is no longer updated daily (2026-12-06); publish it by hand when wanted:
 #   .venv/bin/python public_site.py --deploy
